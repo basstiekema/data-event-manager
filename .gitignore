@@ -1,4 +1,15 @@
-node_modules/
-dist/
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
 *.vsix
-.vscode-test/
+packages/
+*.nupkg
+
+## Build output
+dist/
+
+## Node (legacy)
+node_modules/

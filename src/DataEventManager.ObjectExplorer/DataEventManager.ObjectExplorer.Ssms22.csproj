@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>DataEventManager.ObjectExplorer</RootNamespace>
+    <AssemblyName>DataEventManager.ObjectExplorer</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <BaseOutputPath>bin\Ssms22\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\Ssms22\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\Debug\**;obj\Release\**;bin\Debug\**;bin\Release\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataEventManager.Core\DataEventManager.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.Shell.15.0" Version="15.9.28307" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SqlWorkbench.Interfaces">
+      <HintPath>..\..\lib\ssms22\SqlWorkbench.Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ObjectExplorer">
+      <HintPath>..\..\lib\ssms22\ObjectExplorer.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

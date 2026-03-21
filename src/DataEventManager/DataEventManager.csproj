@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>DataEventManager</RootNamespace>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataEventManager.Core\DataEventManager.Core.csproj" />
+    <ProjectReference Include="..\DataEventManager.Events\DataEventManager.Events.csproj" />
+    <ProjectReference Include="..\DataEventManager.History\DataEventManager.History.csproj" />
+    <ProjectReference Include="..\DataEventManager.ObjectExplorer\DataEventManager.ObjectExplorer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.Shell.15.0" Version="15.9.28307" />
+    <PackageReference Include="Microsoft.VisualStudio.Shell.Framework" Version="15.9.28307" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading" Version="15.8.209" />
+    <PackageReference Include="envdte" Version="8.0.2" />
+    <PackageReference Include="envdte80" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Microsoft.VisualStudio.CommandBars">
+      <HintPath>C:\Program Files (x86)\Microsoft SQL Server Management Studio 19\Common7\IDE\PublicAssemblies\Microsoft.VisualStudio.CommandBars.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="DataEventManager.pkgdef">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="extension.vsixmanifest">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

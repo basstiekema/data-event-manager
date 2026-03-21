@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable"
+              xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <Extern href="stdidcmd.h"/>
+  <Extern href="vsshlids.h"/>
+
+  <Commands package="guidDataEventManagerPackage">
+
+    <Groups>
+      <Group guid="guidDataEventManagerCmdSet" id="MyMenuGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS"/>
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidDataEventManagerCmdSet" id="EventManagerCommandId" priority="0x0100" type="Button">
+        <Parent guid="guidDataEventManagerCmdSet" id="MyMenuGroup"/>
+        <Strings>
+          <ButtonText>Event Manager</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+
+  </Commands>
+
+  <KeyBindings>
+    <KeyBinding guid="guidDataEventManagerCmdSet" id="EventManagerCommandId"
+                editor="guidVSStd97" key1="E" mod1="Control Alt"/>
+  </KeyBindings>
+
+  <Symbols>
+    <GuidSymbol name="guidDataEventManagerPackage" value="{a0b1c2d3-e4f5-6789-abcd-ef0123456789}"/>
+    <GuidSymbol name="guidDataEventManagerCmdSet" value="{b1c2d3e4-f5a6-7890-bcde-f01234567890}">
+      <IDSymbol name="MyMenuGroup" value="0x1020"/>
+      <IDSymbol name="EventManagerCommandId" value="0x0100"/>
+    </GuidSymbol>
+  </Symbols>
+
+</CommandTable>

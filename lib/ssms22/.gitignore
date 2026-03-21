@@ -1,0 +1,2 @@
+# SSMS DLLs - not checked into git, copy from local SSMS 22 installation
+*.dll

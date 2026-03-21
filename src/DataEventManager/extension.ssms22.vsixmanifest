@@ -1,0 +1,11 @@
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Id="DataEventManager.a0b1c2d3-e4f5-6789-abcd-ef0123456789" Version="0.1.0" Language="en-US" Publisher="XBAS Business Intelligence" />
+    <DisplayName>DataEventManager</DisplayName>
+    <Description xml:space="preserve">Query event manager for data warehouses</Description>
+  </Metadata>
+  <Installation AllUsers="true">
+    <InstallationTarget Id="Microsoft.VisualStudio.Ssms" Version="[17.0,)" />
+  </Installation>
+  <Assets></Assets>
+</PackageManifest>
