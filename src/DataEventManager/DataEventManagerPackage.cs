@@ -14,6 +14,8 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using DataEventManager.Core.Database;
 using DataEventManager.Core.Ssms;
+using DataEventManager.History.Entities;
+using DataEventManager.History.Repositories;
 using DataEventManager.ObjectExplorer;
 using DataEventManager.ObjectExplorer.Repositories;
 using DataEventManager.ObjectExplorer.UI;
@@ -51,6 +53,14 @@ namespace DataEventManager
         private SsmsInterop _ssms;
         private ObjectExplorerService _oeService;
         private readonly List<Delegate> _menuDelegates = new List<Delegate>();
+
+        // Query execution tracking
+        private CommandEvents _queryExecuteEvents;
+        private HistoryRepository _historyRepo;
+        private string _pendingQueryText;
+        private string _pendingServer;
+        private string _pendingDatabase;
+        private System.Diagnostics.Stopwatch _pendingStopwatch;
 
         static DataEventManagerPackage()
         {
@@ -156,6 +166,15 @@ namespace DataEventManager
             {
                 try { File.AppendAllText(LogFile, $"SetupMenu error: {ex}\n"); } catch { }
             }
+
+            try
+            {
+                InitializeQueryExecutionTracking();
+            }
+            catch (Exception ex)
+            {
+                try { File.AppendAllText(LogFile, $"QueryTracking init error: {ex}\n"); } catch { }
+            }
         }
 
         private void SetupMenu()
@@ -223,6 +242,148 @@ namespace DataEventManager
                 try { File.AppendAllText(LogFile, $"AddMenuButton '{caption}' error: {ex}\n"); } catch { }
             }
         }
+
+        private void InitializeQueryExecutionTracking()
+        {
+            _historyRepo = new HistoryRepository();
+
+            // Hook into Query.Execute command (F5, Ctrl+E, toolbar Execute)
+            // COM objects (__ComObject) don't expose events via GetType() reflection.
+            // Use the compile-time interface type + IL emit to bridge the delegate type mismatch.
+            try
+            {
+                var command = _dte.Commands.Item("Query.Execute");
+                _queryExecuteEvents = _dte.Events.get_CommandEvents(command.Guid, command.ID);
+
+                HookCommandEvent(_queryExecuteEvents, typeof(CommandEvents), "BeforeExecute",
+                    new Action<string, int, object, object>(OnQueryBeforeExecuteShim));
+                HookCommandEvent(_queryExecuteEvents, typeof(CommandEvents), "AfterExecute",
+                    new Action<string, int, object, object>(OnQueryAfterExecuteShim));
+
+                File.AppendAllText(LogFile, $"Query execution tracking: hooked OK (Guid={command.Guid}, ID={command.ID})\n");
+            }
+            catch (Exception ex)
+            {
+                File.AppendAllText(LogFile, $"Query execution tracking error: {ex}\n");
+            }
+        }
+
+        private void HookCommandEvent(object target, Type interfaceType, string eventName, Delegate callback)
+        {
+            // Get event from the interface type (not the runtime __ComObject type).
+            // .NET reflection doesn't walk base interfaces, so check them explicitly.
+            var eventInfo = interfaceType.GetEvent(eventName);
+            if (eventInfo == null)
+            {
+                foreach (var iface in interfaceType.GetInterfaces())
+                {
+                    eventInfo = iface.GetEvent(eventName);
+                    if (eventInfo != null) break;
+                }
+            }
+            if (eventInfo == null)
+                throw new InvalidOperationException($"Event '{eventName}' not found on {interfaceType.Name} or its base interfaces");
+
+            var delegateType = eventInfo.EventHandlerType;
+            var invokeMethod = delegateType.GetMethod("Invoke");
+            var paramInfos = invokeMethod.GetParameters();
+
+            File.AppendAllText(LogFile, $"HookCommandEvent '{eventName}': delegate={delegateType.FullName}, params={paramInfos.Length}\n");
+
+            // Build parameter types: [Delegate (bound target), ...event params]
+            var dmParamTypes = new Type[paramInfos.Length + 1];
+            dmParamTypes[0] = callback.GetType();
+            for (int i = 0; i < paramInfos.Length; i++)
+                dmParamTypes[i + 1] = paramInfos[i].ParameterType;
+
+            var dm = new DynamicMethod("OnCmd_" + eventName,
+                typeof(void), dmParamTypes, typeof(DataEventManagerPackage).Module, true);
+            var il = dm.GetILGenerator();
+
+            // Load callback (arg0)
+            il.Emit(OpCodes.Ldarg_0);
+
+            // Create object[] array for non-ref params
+            int forwardCount = 0;
+            for (int i = 0; i < paramInfos.Length; i++)
+            {
+                if (!paramInfos[i].ParameterType.IsByRef) forwardCount++;
+            }
+
+            il.Emit(OpCodes.Ldc_I4, forwardCount);
+            il.Emit(OpCodes.Newarr, typeof(object));
+
+            int arrayIdx = 0;
+            for (int i = 0; i < paramInfos.Length; i++)
+            {
+                if (paramInfos[i].ParameterType.IsByRef) continue;
+
+                il.Emit(OpCodes.Dup);
+                il.Emit(OpCodes.Ldc_I4, arrayIdx);
+                il.Emit(OpCodes.Ldarg, i + 1);
+                if (paramInfos[i].ParameterType.IsValueType)
+                    il.Emit(OpCodes.Box, paramInfos[i].ParameterType);
+                il.Emit(OpCodes.Stelem_Ref);
+                arrayIdx++;
+            }
+
+            il.EmitCall(OpCodes.Callvirt,
+                typeof(Delegate).GetMethod("DynamicInvoke", new[] { typeof(object[]) }), null);
+            il.Emit(OpCodes.Pop);
+            il.Emit(OpCodes.Ret);
+
+            var handler = dm.CreateDelegate(delegateType, callback);
+            _menuDelegates.Add(handler); // prevent GC
+            eventInfo.AddEventHandler(target, handler);
+        }
+
+        private void OnQueryBeforeExecuteShim(string guid, int id, object customIn, object customOut)
+        {
+            try
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                _pendingQueryText = _ssms.GetActiveDocumentText();
+                var (server, database) = _ssms.GetActiveConnectionInfo();
+                _pendingServer = server;
+                _pendingDatabase = database;
+                _pendingStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            }
+            catch (Exception ex)
+            {
+                try { File.AppendAllText(LogFile, $"OnQueryBeforeExecute error: {ex.Message}\n"); } catch { }
+            }
+        }
+
+        private void OnQueryAfterExecuteShim(string guid, int id, object customIn, object customOut)
+        {
+            try
+            {
+                _pendingStopwatch?.Stop();
+
+                if (string.IsNullOrWhiteSpace(_pendingQueryText)) return;
+
+                _historyRepo.Insert(new HistoryEntry
+                {
+                    QueryText = _pendingQueryText,
+                    ServerName = _pendingServer,
+                    DatabaseName = _pendingDatabase,
+                    DurationMs = _pendingStopwatch?.ElapsedMilliseconds,
+                    Status = "Executed"
+                });
+            }
+            catch (Exception ex)
+            {
+                try { File.AppendAllText(LogFile, $"OnQueryAfterExecute error: {ex.Message}\n"); } catch { }
+            }
+            finally
+            {
+                _pendingQueryText = null;
+                _pendingServer = null;
+                _pendingDatabase = null;
+                _pendingStopwatch = null;
+            }
+        }
+
 
         private void ShowEventManager()
         {

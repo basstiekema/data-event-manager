@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,6 +15,10 @@ namespace DataEventManager.Events.UI
 {
     public partial class EventManagerControl : UserControl
     {
+        private static readonly string LogFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DataEventManager", "debug.log");
+
         private readonly EventRepository _repo = new EventRepository();
         private readonly HistoryRepository _historyRepo = new HistoryRepository();
         private SsmsInterop _ssms;
@@ -150,6 +155,7 @@ namespace DataEventManager.Events.UI
 
         private void OnExecuteClick(object sender, RoutedEventArgs e)
         {
+            try { File.AppendAllText(LogFile, $"OnExecuteClick: QueryBox empty={string.IsNullOrWhiteSpace(QueryBox.Text)}, _ssms null={_ssms == null}\n"); } catch { }
             if (string.IsNullOrWhiteSpace(QueryBox.Text) || _ssms == null) return;
 
             ExecuteEventQuery(QueryBox.Text, _selectedEvent?.Name ?? "Ad-hoc");
@@ -181,11 +187,15 @@ namespace DataEventManager.Events.UI
                         Status = "Executed"
                     });
                 }
-                catch { }
+                catch (Exception histEx)
+                {
+                    try { File.AppendAllText(LogFile, $"History insert error: {histEx}\n"); } catch { }
+                }
             }
             catch (Exception ex)
             {
                 StatusBar.Text = $"Error: {ex.Message}";
+                try { File.AppendAllText(LogFile, $"ExecuteEventQuery error: {ex}\n"); } catch { }
             }
         }
 
