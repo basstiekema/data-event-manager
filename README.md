@@ -47,6 +47,28 @@ Use the deploy scripts (requires admin, SSMS must be closed):
 .\DataEventManagerSSMS22.ps1 -Uninstall
 ```
 
+## Install on another PC (binaries only, SSMS 22)
+
+For installing on a PC without source code, .NET SDK, or development tools — only SSMS 22 needs to be installed.
+
+1. On the build machine, run `.\DataEventManagerSSMS22.ps1` to build.
+2. The build produces a ready-to-distribute `DataEventManager-SSMS22.zip` (~8 MB) containing:
+   - `net48/` — all binaries (5 DataEventManager DLLs, SQLite native, dependencies, manifest)
+   - `Install-OnRemotePC.ps1` — self-contained installer
+   - `README.txt` — quick reference
+
+3. Copy the ZIP to the target PC, extract anywhere.
+4. Close SSMS 22 if open.
+5. Right-click `Install-OnRemotePC.ps1` → **Run with PowerShell** (auto-elevates to admin).
+6. Start SSMS 22 — menu **DataEventManager** appears.
+
+Uninstall: `powershell -ExecutionPolicy Bypass -File Install-OnRemotePC.ps1 -Uninstall`
+
+Per-user data:
+
+- Database: `%LOCALAPPDATA%\DataEventManager\data.db`
+- Debug log: `%LOCALAPPDATA%\DataEventManager\debug.log`
+
 ## Architecture
 
 ```text
